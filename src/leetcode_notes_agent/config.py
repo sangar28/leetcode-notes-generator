@@ -12,8 +12,8 @@ class Settings:
         """Load the .env file and validate all required settings."""
         load_dotenv()
 
-        self.OPENAI_API_KEY: str = self._get_required_value("OPENAI_API_KEY")
-        self.OPENAI_MODEL: str = self._get_required_value("OPENAI_MODEL")
+        self.GEMINI_API_KEY: str = self._get_required_value("GEMINI_API_KEY")
+        self.GEMINI_MODEL: str = self._get_required_value("GEMINI_MODEL")
         self.NOTION_TOKEN: str = self._get_required_value("NOTION_TOKEN")
         self.NOTION_DATABASE_ID: str = self._get_required_value("NOTION_DATABASE_ID")
 
@@ -29,3 +29,6 @@ class Settings:
             )
 
         return value
+
+
+settings = Settings()
