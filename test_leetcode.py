@@ -15,3 +15,9 @@ print(f"Problem Name: {problem.name}")
 print(f"Difficulty: {problem.difficulty}")
 print(f"Topics: {', '.join(problem.topics)}")
 print(f"Statement: {problem.problem_statement[:200]}")
+
+print("\nExamples:")
+print(problem.examples)
+
+print("\nConstraints:")
+print(problem.constraints)

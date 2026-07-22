@@ -1,14 +1,12 @@
-"""Manually verify the Gemini AI client wrapper."""
-
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 
-from leetcode_notes_agent.ai import AIClient
-
+from leetcode_notes_agent.gemini_client import AIClient
 
 client = AIClient()
-response = client.generate("Reply with exactly one word: Hello")
+
+response = client.generate("Say only the word Hello.")
 
 print(response)

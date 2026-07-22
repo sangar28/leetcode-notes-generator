@@ -1,4 +1,4 @@
-"""Fetch structured problem information from LeetCode."""
+"""Fetch structure  problem information from LeetCode."""
 
 import re
 from dataclasses import dataclass

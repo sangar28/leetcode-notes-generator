@@ -7,6 +7,7 @@ from notion_client.errors import APIResponseError, RequestTimeoutError
 
 from .config import settings
 from .note_generator import GeneratedNotes
+from .dry_run_formatter import DryRunFormatter
 
 
 class NotionAuthenticationError(Exception):
@@ -194,44 +195,47 @@ class NotionClient:
             }
 
             # Attempt to add additional properties if they exist in the database
-            database = self.client.databases.retrieve(database_id=self.database_id)
-            db_properties = database.get("properties", {})
-
-            if "Problem Number" in db_properties:
-                properties["Problem Number"] = {"number": int(problem_info.problem_number)}
-
-            if "Difficulty" in db_properties:
-                properties["Difficulty"] = {"select": {"name": problem_info.difficulty}}
-
-            if "Topics" in db_properties:
-                properties["Topics"] = {
-                    "multi_select": [{"name": topic} for topic in problem_info.topics]
+            properties = {
+        "Name": {
+            "title": [
+                {
+                    "text": {
+                        "content": problem_info.problem_name
+                    }
                 }
-
-            if "LeetCode URL" in db_properties:
-                properties["LeetCode URL"] = {"url": problem_info.leetcode_url}
-
-            if "Date Solved" in db_properties:
-                properties["Date Solved"] = {
-                    "date": {"start": datetime.now().strftime("%Y-%m-%d")}
-                }
-
+            ]
+        },
+        "Problem Number": {
+            "number": int(problem_info.problem_number)
+        },
+        "Difficulty": {
+            "select": {
+                "name": problem_info.difficulty
+            }
+        },
+        "Topics": {
+            "multi_select": [
+                {"name": topic}
+                for topic in problem_info.topics
+            ]
+        },
+        "Leetcode URL": {
+            "url": problem_info.leetcode_url
+        },
+        "Date Solved": {
+            "date": {
+                "start": datetime.now().strftime("%Y-%m-%d")
+            }
+        }
+    }            
             # Create the page
             response = self.client.pages.create(
                 parent={"database_id": self.database_id},
                 properties=properties,
-                children=[
-                    {
-                        "object": "block",
-                        "type": "paragraph",
-                        "paragraph": {
-                            "rich_text": [
-                                {"type": "text", "text": {"content": "Page created successfully."}}
-                            ]
-                        },
-                    }
-                ],
+                children=self._build_blocks(notes),
             )
+            page = self.client.pages.retrieve(response["id"])
+            
 
             return response["id"]
         except APIResponseError as e:
@@ -260,62 +264,130 @@ class NotionClient:
         """
         blocks = []
         problem_info = notes.problem_information
+        
+        # Problem Information heading
+        blocks.append(self._heading_1_block("📌 Problem Information"))
 
-        # Problem Statement heading
-        blocks.append(self._heading_1_block("Problem Statement"))
+        problem_text = (
+            f"🎯 Problem: {problem_info.problem_name}\n\n"
+            f"⭐ Difficulty: {problem_info.difficulty}\n\n"
+            f"🏷️ Topics: {' • '.join(problem_info.topics)}"
+        )
+
+        blocks.append(self._callout_block(problem_text, "📘"))
+
+        # # Problem Statement heading
+        # blocks.append(self._heading_1_block("Problem Statement"))
 
         # Problem details paragraph
-        problem_text = f"**Problem:** {problem_info.problem_name}\n**Difficulty:** {problem_info.difficulty}\n**Topics:** {', '.join(problem_info.topics)}"
-        blocks.append(self._paragraph_block(problem_text))
+        blocks.append(self._heading_1_block("Problem Statement"))
+        blocks.append(self._paragraph_block(notes.problem.problem_statement))
+        
+        blocks.append(self._heading_1_block("🧪 Examples"))
+
+        for example in notes.problem.examples:
+            blocks.append(self._callout_block(example, "🧪"))
 
         # Constraints heading
-        blocks.append(self._heading_1_block("Constraints"))
+        blocks.append(self._heading_1_block("⚠️ Constraints"))
+
+        for constraint in notes.problem.constraints:
+            blocks.append(self._callout_block(constraint,"📌"))
 
         # Intuition heading
-        blocks.append(self._heading_1_block("Intuition"))
-        blocks.append(self._paragraph_block(notes.intuition))
+        blocks.append(self._heading_1_block("🧠 Intuition"))
+        blocks.append(self._callout_block(notes.intuition,"💡"))
 
         # Approach heading
-        blocks.append(self._heading_1_block("Approach"))
-        blocks.append(self._paragraph_block(notes.approach))
+        blocks.append(self._heading_1_block("⚙️ Approach"))
+        blocks.append(self._callout_block(notes.approach, "🚀"))
 
         # Brute Force heading
-        blocks.append(self._heading_1_block("Brute Force"))
-        blocks.append(self._paragraph_block(f"**Idea:** {notes.brute_force.idea}"))
-        blocks.append(self._paragraph_block(f"**Algorithm:** {notes.brute_force.algorithm}"))
+       # Brute Force
+        blocks.append(self._heading_1_block("🐢 Brute Force"))
+
+        blocks.append(self._heading_2_block("💡 Idea"))
+        blocks.append(self._paragraph_block(notes.brute_force.idea))
+
+        blocks.append(self._heading_2_block("📝 Algorithm"))
+        algorithm_steps = notes.brute_force.algorithm.splitlines()
+
+        for step in algorithm_steps:
+            step = step.strip()
+
+            if not step:
+                continue
+
+            if ". " in step:
+                step = step.split(". ", 1)[1]
+
+            blocks.append(self._numbered_list_block(step))
 
         # Optimal Approach heading
-        blocks.append(self._heading_1_block("Optimal Approach"))
-        blocks.append(self._paragraph_block(f"**Idea:** {notes.optimal.idea}"))
-        blocks.append(self._paragraph_block(f"**Algorithm:** {notes.optimal.algorithm}"))
+        blocks.append(self._heading_1_block("🚀 Optimal"))
+
+        blocks.append(self._heading_2_block("💡 Idea"))
+        blocks.append(self._paragraph_block(notes.optimal.idea))
+
+        blocks.append(self._heading_2_block("📝 Algorithm"))
+
+        for step in algorithm_steps:
+            step = step.strip()
+
+            if not step:
+                continue
+
+            if ". " in step:
+                step = step.split(". ", 1)[1]
+
+            blocks.append(self._numbered_list_block(step))
 
         # Dry Run heading
         blocks.append(self._heading_1_block("Dry Run"))
-        blocks.append(self._paragraph_block(notes.optimal.dry_run))
+
+        iterations = DryRunFormatter.split_iterations(notes.optimal.dry_run)
+
+        for index, iteration in enumerate(iterations):
+
+            blocks.append(self._code_block(iteration))
+
+            if index != len(iterations) - 1:
+                blocks.append(self._paragraph_block("⬇️"))
 
         # Time Complexity heading
-        blocks.append(self._heading_1_block("Time Complexity"))
-        blocks.append(self._paragraph_block(f"**Brute Force:** {notes.brute_force.time_complexity}"))
-        blocks.append(self._paragraph_block(f"**Optimal:** {notes.optimal.time_complexity}"))
+        blocks.append(self._heading_1_block("📊 Complexity Analysis"))
 
-        # Space Complexity heading
-        blocks.append(self._heading_1_block("Space Complexity"))
-        blocks.append(self._paragraph_block(f"**Brute Force:** {notes.brute_force.space_complexity}"))
-        blocks.append(self._paragraph_block(f"**Optimal:** {notes.optimal.space_complexity}"))
+        blocks.append(self._heading_2_block("🐢 Brute Force"))
+
+        blocks.append(
+            self._paragraph_block(
+                f"⏱️ Time : {notes.brute_force.time_complexity}\n\n"
+                f"💾 Space : {notes.brute_force.space_complexity}"
+            )
+        )
+
+        blocks.append(self._heading_2_block("🚀 Optimal"))
+
+        blocks.append(
+            self._paragraph_block(
+                f"⏱️ Time : {notes.optimal.time_complexity}\n\n"
+                f"💾 Space : {notes.optimal.space_complexity}"
+            )
+        )
 
         # Common Mistakes heading
-        blocks.append(self._heading_1_block("Common Mistakes"))
+        blocks.append(self._heading_1_block("⚠️ Common Mistakes"))
         for mistake in notes.common_mistakes:
-            blocks.append(self._bulleted_list_block(mistake))
+            blocks.append(self._callout_block(mistake,"❌"))
 
         # Key Takeaways heading
-        blocks.append(self._heading_1_block("Key Takeaways"))
+        blocks.append(self._heading_1_block("🎯 Key Takeaways"))
         for takeaway in notes.key_takeaways:
-            blocks.append(self._bulleted_list_block(takeaway))
+            blocks.append(self._callout_block(takeaway,"✅"))
 
         # Java Solution heading
-        blocks.append(self._heading_1_block("Java Solution"))
-        blocks.append(self._paragraph_block("To be added later."))
+        blocks.append(self._heading_1_block("☕ Java"))
+        blocks.append(self._code_block(notes.java_solution))
 
         return blocks
 
@@ -340,6 +412,25 @@ class NotionClient:
                 "rich_text": [{"type": "text", "text": {"content": text}}]
             },
         }
+        
+    @staticmethod
+    def _code_block(code: str, language: str = "java") -> dict:
+        """Create a Notion code block."""
+        return {
+            "object": "block",
+            "type": "code",
+            "code": {
+                "rich_text": [
+                    {
+                        "type": "text",
+                        "text": {
+                            "content": code
+                        }
+                    }
+                ],
+                "language": language,
+            },
+        }
 
     @staticmethod
     def _bulleted_list_block(text: str) -> dict:
@@ -351,20 +442,110 @@ class NotionClient:
                 "rich_text": [{"type": "text", "text": {"content": text}}]
             },
         }
+    def _numbered_list_block(self, text: str) -> dict:
+        """Create a numbered list item."""
+
+        return {
+        "object": "block",
+        "type": "numbered_list_item",
+        "numbered_list_item": {
+            "rich_text": [
+                {
+                    "type": "text",
+                    "text": {
+                        "content": text
+                    }
+                }
+            ]
+        }
+    }
+    def _callout_block(self, text: str, emoji: str = "💡") -> dict:
+        """Create a Notion callout block."""
+
+        return {
+            "object": "block",
+            "type": "callout",
+            "callout": {
+                "icon": {
+                    "type": "emoji",
+                    "emoji": emoji
+                },
+                "rich_text": [
+                    {
+                        "type": "text",
+                        "text": {
+                            "content": text
+                        }
+                    }
+                ]
+            }
+        }
+    def _heading_2_block(self, text: str) -> dict:
+        """Create a level-2 heading block."""
+
+        return {
+            "object": "block",
+            "type": "heading_2",
+            "heading_2": {
+                "rich_text": [
+                    {
+                        "type": "text",
+                        "text": {
+                            "content": text
+                        }
+                    }
+                ]
+            }
+        }
 
     def _update_page(self, page_id: str, notes: GeneratedNotes) -> None:
-        """
-        Update an existing page with newly generated blocks.
-
-        Args:
-            page_id: The ID of the page to update.
-            notes: The generated notes to use for updating the page.
-
-        Raises:
-            NotionConnectionError: If updating the page fails.
-        """
         try:
-            # Get the current page to retrieve its blocks
+            problem_info = notes.problem_information
+
+            # Update the database properties
+            self.client.pages.update(
+                page_id=page_id,
+                properties={
+                    "Name": {
+                        "title": [
+                            {
+                                "text": {
+                                    "content": problem_info.problem_name
+                                }
+                            }
+                        ]
+                    },
+                    "Problem Number": {
+                        "number": int(problem_info.problem_number)
+                    },
+                    "Difficulty": {
+                        "select": {
+                            "name": problem_info.difficulty
+                        }
+                    },
+                    "Topics": {
+                        "multi_select": [
+                            {"name": topic}
+                            for topic in problem_info.topics
+                        ]
+                    },
+                    "Leetcode URL": {
+                        "url": problem_info.leetcode_url
+                    },
+                    "Date Solved": {
+                        "date": {
+                            "start": datetime.now().strftime("%Y-%m-%d")
+                        }
+                    },
+                },
+            )
+            
+    
+            
+            
+    
+
+        # Get the current page to retrieve its blocks
             page = self.client.blocks.children.list(block_id=page_id)
             current_blocks = page.get("results", [])
 
@@ -377,7 +558,10 @@ class NotionClient:
 
             # Add the new blocks to the page
             for block in new_blocks:
-                self.client.blocks.children.append(block_id=page_id, children=[block])
+                self.client.blocks.children.append(
+                    block_id=page_id,
+                    children=[block]
+                )
 
         except APIResponseError as e:
             error_msg = str(e) if hasattr(e, "message") is False else e.message

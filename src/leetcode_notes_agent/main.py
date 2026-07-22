@@ -3,6 +3,7 @@
 from .leetcode import fetch_problem, InvalidLeetCodeURLError, ProblemNotFoundError, LeetCodeRequestError
 from .note_generator import generate_notes, NotesGenerationError
 from .notion import NotionClient, NotionAuthenticationError, NotionDatabaseNotFoundError, NotionConnectionError
+from .gemini_client import APIError, NetworkError
 
 
 def main() -> None:
@@ -62,8 +63,17 @@ def main() -> None:
     try:
         notes = generate_notes(problem, problem_url, java_solution)
         print("✓ Notes generated")
-    except NotesGenerationError:
-        print("Error: Could not generate notes. Check your solution and try again.")
+
+    except NetworkError:
+        print("Error: Could not connect to Gemini. Check your internet connection.")
+        return
+
+    except APIError as e:
+        print(e)
+        return
+
+    except NotesGenerationError as e:
+        print(f"Error: Could not generate notes. , {e}")
         return
     
     # Save notes to Notion
@@ -77,9 +87,10 @@ def main() -> None:
     except NotionDatabaseNotFoundError:
         print("Error: Could not find the Notion database. Check your configuration.")
         return
-    except NotionConnectionError:
-        print("Error: Could not connect to Notion. Try again later.")
+    except NotionConnectionError as e:
+        print(f"Error: Could not connect to Notion. Try again later. {e}")
         return
+    
     
     print("\n" + "-" * 54 + "\n")
     print("Done!")

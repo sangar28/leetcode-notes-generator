@@ -8,6 +8,7 @@ from src.leetcode_notes_agent.note_generator import (
     BruteForce,
     OptimalApproach,
 )
+from src.leetcode_notes_agent.leetcode import LeetCodeProblem
 
 
 def create_sample_notes(problem_number: int) -> GeneratedNotes:
@@ -37,6 +38,16 @@ def create_sample_notes(problem_number: int) -> GeneratedNotes:
         ),
         common_mistakes=["Mistake 1", "Mistake 2"],
         key_takeaways=["Takeaway 1", "Takeaway 2"],
+        problem=LeetCodeProblem(
+            number=problem_number,
+            name=f"Sample Problem {problem_number}",
+            difficulty="Medium",
+            topics=["Array", "Dynamic Programming"],
+            problem_statement="Sample problem statement.",
+            examples=["Example 1: sample input and output."],
+            constraints=["Sample constraint."],
+        ),
+        java_solution="class Solution {}",
     )
 
 

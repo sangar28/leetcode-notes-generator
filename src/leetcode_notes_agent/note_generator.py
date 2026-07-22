@@ -6,8 +6,8 @@ from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
-from leetcode_notes_agent.ai import AIClient
-from leetcode_notes_agent.leetcode import LeetCodeProblem
+from .ai import AIClient
+from .leetcode import LeetCodeProblem
 
 
 PROMPT_TEMPLATE_PATH = (
@@ -64,12 +64,19 @@ class GeneratedNotes(BaseModel):
     """Validated notes generated for a LeetCode problem."""
 
     problem_information: ProblemInformation
+
     intuition: str
     approach: str
+
     brute_force: BruteForce
     optimal: OptimalApproach
+
     common_mistakes: list[str]
     key_takeaways: list[str]
+
+    # NEW
+    problem: LeetCodeProblem
+    java_solution: str
 
 
 def generate_notes(
@@ -87,8 +94,12 @@ def generate_notes(
     )
     ai_client = AIClient()
     response = ai_client.generate(prompt)
+    
+    # print("=" * 80)
+    # print(response)
+    # print("=" * 80)
 
-    return _parse_notes(response)
+    return _parse_notes(response, problem, java_solution)
 
 
 def _load_prompt_template() -> str:
@@ -125,7 +136,11 @@ def _build_prompt(
     return prompt_template
 
 
-def _parse_notes(response: str) -> GeneratedNotes:
+def _parse_notes(
+    response: str,
+    problem: LeetCodeProblem,
+    java_solution: str,
+) -> GeneratedNotes:
     """Parse and validate the JSON returned by the AI client."""
     try:
         data: Any = json.loads(response)
@@ -136,6 +151,8 @@ def _parse_notes(response: str) -> GeneratedNotes:
         raise NotesValidationError("The AI response must be a JSON object.")
 
     try:
+        data["problem"] = problem
+        data["java_solution"] = java_solution
         return GeneratedNotes.model_validate(data)
     except ValidationError as error:
         if any(issue["type"] == "missing" for issue in error.errors()):

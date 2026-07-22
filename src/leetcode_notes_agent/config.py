@@ -14,6 +14,11 @@ class Settings:
 
         self.GEMINI_API_KEY: str = self._get_required_value("GEMINI_API_KEY")
         self.GEMINI_MODEL: str = self._get_required_value("GEMINI_MODEL")
+        
+        self.AI_PROVIDER = os.getenv("AI_PROVIDER", "gemini")
+        self.OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
+        self.OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL")
+        
         self.NOTION_TOKEN: str = self._get_required_value("NOTION_TOKEN")
         self.NOTION_DATABASE_ID: str = self._get_required_value("NOTION_DATABASE_ID")
 
