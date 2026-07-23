@@ -44,18 +44,10 @@ class AIClient:
         try:
             # print(len(prompt)
 
-            response = self._client.chat.completions.create(
+            response = self._client.models.generate_content(
             model=self._model,
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt,
-                }
-            ],
-            max_tokens=8000,
-            temperature=0.2,
+            contents=prompt,
         )
-            print(response.choices[0].finish_reason)
         except httpx.TimeoutException as error:
             raise TimeoutError("The Gemini API request timed out.") from error
         except httpx.NetworkError as error:

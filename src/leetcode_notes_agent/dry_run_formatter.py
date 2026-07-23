@@ -1,15 +1,11 @@
-import re
-
-
 class DryRunFormatter:
+    """Formats AI-generated dry runs into structured sections."""
 
     @staticmethod
     def split_iterations(text: str) -> list[str]:
-        """
-        Splits the AI dry run into one block per iteration.
-        """
-
-        # Split on bullet lines or numbered steps
-        parts = re.split(r"\n(?=-\s*i=|\d+\.)", text)
-
-        return [part.strip() for part in parts if part.strip()]
+        """Split a dry run into sections using === as the separator."""
+        return [
+            section.strip()
+            for section in text.split("===")
+            if section.strip()
+        ]

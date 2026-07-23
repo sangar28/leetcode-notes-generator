@@ -6,7 +6,7 @@ from notion_client import Client
 from notion_client.errors import APIResponseError, RequestTimeoutError
 
 from .config import settings
-from .note_generator import GeneratedNotes
+from .note_generator import GeneratedNotes, UserSolutionType
 from .dry_run_formatter import DryRunFormatter
 
 
@@ -298,16 +298,14 @@ class NotionClient:
         blocks.append(self._heading_1_block("🧠 Intuition"))
         blocks.append(self._callout_block(notes.intuition,"💡"))
 
-        # Approach heading
-        blocks.append(self._heading_1_block("⚙️ Approach"))
-        blocks.append(self._callout_block(notes.approach, "🚀"))
 
-        # Brute Force heading
        # Brute Force
         blocks.append(self._heading_1_block("🐢 Brute Force"))
+        blocks.append({"object": "block", "type": "divider", "divider": {}})
 
         blocks.append(self._heading_2_block("💡 Idea"))
         blocks.append(self._paragraph_block(notes.brute_force.idea))
+        blocks.append({"object": "block", "type": "divider", "divider": {}})
 
         blocks.append(self._heading_2_block("📝 Algorithm"))
         algorithm_steps = notes.brute_force.algorithm.splitlines()
@@ -322,16 +320,44 @@ class NotionClient:
                 step = step.split(". ", 1)[1]
 
             blocks.append(self._numbered_list_block(step))
+            
+        # java code for bruteforce
+        if notes.user_solution_type is UserSolutionType.BRUTE_FORCE:
+            blocks.append(self._code_block(notes.java_solution))
+        else:
+            blocks.append(self._code_block(notes.brute_force.java_code))
+        # dry run bruteforce 
+        blocks.append({"object": "block", "type": "divider", "divider": {}})
+        blocks.append(self._heading_2_block("🔍 Dry Run"))
+      
+        iterations = DryRunFormatter.split_iterations(notes.brute_force.dry_run)
 
-        # Optimal Approach heading
+        for index, iteration in enumerate(iterations):
+
+            blocks.append(self._code_block(iteration))
+
+            if index != len(iterations) - 1:
+                blocks.append(self._paragraph_block("⬇️"))
+        # time complexity brueforce
+        blocks.append({"object": "block", "type": "divider", "divider": {}})
+        blocks.append(self._heading_2_block("📊 Complexity Analysis"))
+        blocks.append(
+            self._paragraph_block(
+                f"⏱️ Time : {notes.brute_force.time_complexity}\n\n"
+                f"💾 Space : {notes.brute_force.space_complexity}"
+            )
+        )
+
+        # Optimal Approach 
+        blocks.append({"object": "block", "type": "divider", "divider": {}})
         blocks.append(self._heading_1_block("🚀 Optimal"))
-
         blocks.append(self._heading_2_block("💡 Idea"))
         blocks.append(self._paragraph_block(notes.optimal.idea))
-
         blocks.append(self._heading_2_block("📝 Algorithm"))
 
-        for step in algorithm_steps:
+        optimal_algorithm_steps = notes.optimal.algorithm.splitlines()
+
+        for step in optimal_algorithm_steps:
             step = step.strip()
 
             if not step:
@@ -341,8 +367,18 @@ class NotionClient:
                 step = step.split(". ", 1)[1]
 
             blocks.append(self._numbered_list_block(step))
+            
+        # java code for optimal approach
+        blocks.append(self._heading_2_block("☕ Java Code"))
 
-        # Dry Run heading
+        if notes.user_solution_type is UserSolutionType.OPTIMAL:
+            blocks.append(self._code_block(notes.java_solution))
+        else:
+            blocks.append(self._code_block(notes.optimal.java_code))
+        
+
+        # Dry Run optimal
+        blocks.append({"object": "block", "type": "divider", "divider": {}})
         blocks.append(self._heading_1_block("Dry Run"))
 
         iterations = DryRunFormatter.split_iterations(notes.optimal.dry_run)
@@ -353,21 +389,9 @@ class NotionClient:
 
             if index != len(iterations) - 1:
                 blocks.append(self._paragraph_block("⬇️"))
-
-        # Time Complexity heading
-        blocks.append(self._heading_1_block("📊 Complexity Analysis"))
-
-        blocks.append(self._heading_2_block("🐢 Brute Force"))
-
-        blocks.append(
-            self._paragraph_block(
-                f"⏱️ Time : {notes.brute_force.time_complexity}\n\n"
-                f"💾 Space : {notes.brute_force.space_complexity}"
-            )
-        )
-
-        blocks.append(self._heading_2_block("🚀 Optimal"))
-
+        # time complexity optimal      
+        blocks.append({"object": "block", "type": "divider", "divider": {}})
+        blocks.append(self._heading_2_block("📊 Complexity Analysis"))
         blocks.append(
             self._paragraph_block(
                 f"⏱️ Time : {notes.optimal.time_complexity}\n\n"
@@ -376,18 +400,24 @@ class NotionClient:
         )
 
         # Common Mistakes heading
+        blocks.append({"object": "block", "type": "divider", "divider": {}})
         blocks.append(self._heading_1_block("⚠️ Common Mistakes"))
         for mistake in notes.common_mistakes:
             blocks.append(self._callout_block(mistake,"❌"))
 
         # Key Takeaways heading
+        blocks.append({"object": "block", "type": "divider", "divider": {}})
         blocks.append(self._heading_1_block("🎯 Key Takeaways"))
         for takeaway in notes.key_takeaways:
             blocks.append(self._callout_block(takeaway,"✅"))
 
-        # Java Solution heading
-        blocks.append(self._heading_1_block("☕ Java"))
-        blocks.append(self._code_block(notes.java_solution))
+        if notes.user_solution_type in {
+            UserSolutionType.SUBOPTIMAL,
+            UserSolutionType.INCORRECT,
+        }:
+            blocks.append({"object": "block", "type": "divider", "divider": {}})
+            blocks.append(self._heading_1_block("☕ My Java Solution"))
+            blocks.append(self._code_block(notes.java_solution))
 
         return blocks
 

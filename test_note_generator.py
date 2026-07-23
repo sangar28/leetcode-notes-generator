@@ -31,7 +31,7 @@ notes = generate_notes(problem, problem_url, java_solution)
 
 print(f"Problem Name: {notes.problem_information.problem_name}")
 print(f"Intuition: {notes.intuition}")
-print(f"Approach: {notes.approach}")
+
 print("Key Takeaways:")
 for takeaway in notes.key_takeaways:
     print(f"- {takeaway}")

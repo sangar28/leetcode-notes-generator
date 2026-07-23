@@ -34,10 +34,15 @@ class AIClient:
                         "content": prompt,
                     }
                 ],
-                 response_format={"type": "json_object"},
+                response_format={"type": "json_object"},
                 temperature=0,
                 max_tokens=8000,
+
             )
+                            
+            print("=" * 80)
+            print(response)
+            print("=" * 80)
 
         except httpx.TimeoutException as error:
             raise TimeoutError("OpenRouter request timed out.") from error
