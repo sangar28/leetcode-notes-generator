@@ -86,7 +86,6 @@ class GeneratedNotes(BaseModel):
     common_mistakes: list[str]
     key_takeaways: list[str]
 
-    # NEW
     problem: LeetCodeProblem
     java_solution: str
 
@@ -106,10 +105,6 @@ def generate_notes(
     )
     ai_client = AIClient()
     response = ai_client.generate(prompt)
-    
-    # print("=" * 80)
-    # print(response)
-    # print("=" * 80)
 
     return _parse_notes(response, problem, leetcode_url, java_solution)
 
@@ -143,13 +138,6 @@ def _build_prompt(
 
     for placeholder, value in replacements.items():
         prompt_template = prompt_template.replace(placeholder, value)
-    print("=" * 80)
-    print(f"Problem Statement Length : {len(problem.problem_statement)}")
-    print(f"Examples Length         : {len(json.dumps(problem.examples))}")
-    print(f"Constraints Length      : {len(json.dumps(problem.constraints))}")
-    print(f"Java Solution Length    : {len(java_solution)}")
-    print(f"Prompt Length           : {len(prompt_template)}")
-    print("=" * 80)
     return prompt_template
 
 
@@ -161,7 +149,6 @@ def _parse_notes(
 ) -> GeneratedNotes:
     """Parse and validate the JSON returned by the AI client."""
     try:
-        
         data: Any = json.loads(_strip_json_code_fence(response))
     except json.JSONDecodeError as error:
         raise InvalidNotesJSONError("The AI response was not valid JSON.") from error

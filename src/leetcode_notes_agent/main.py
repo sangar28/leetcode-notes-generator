@@ -79,7 +79,7 @@ def main() -> None:
     # Save notes to Notion
     try:
         client = NotionClient()
-        page_id = client.save_notes(notes)
+        client.save_notes(notes)
         print("✓ Stored in Notion")
     except NotionAuthenticationError:
         print("Error: Could not authenticate with Notion. Check your credentials.")

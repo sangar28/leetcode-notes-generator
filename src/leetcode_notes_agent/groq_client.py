@@ -34,15 +34,9 @@ class AIClient:
                         "content": prompt,
                     }
                 ],
-                # response_format={"type": "json_object"},
                 temperature=0,
                 max_tokens=2500,
-
             )
-                            
-            print("=" * 80)
-            print(response)
-            print("=" * 80)
 
         except httpx.TimeoutException as error:
             raise TimeoutError("Groq request timed out.") from error

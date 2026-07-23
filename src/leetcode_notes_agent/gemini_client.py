@@ -42,12 +42,10 @@ class AIClient:
     def generate(self, prompt: str) -> str:
         """Send a prompt to Gemini and return only the generated text."""
         try:
-            # print(len(prompt)
-
             response = self._client.models.generate_content(
-            model=self._model,
-            contents=prompt,
-        )
+                model=self._model,
+                contents=prompt,
+            )
         except httpx.TimeoutException as error:
             raise TimeoutError("The Gemini API request timed out.") from error
         except httpx.NetworkError as error:
@@ -57,7 +55,7 @@ class AIClient:
                 raise InvalidAPIKeyError(
                     "Gemini rejected the configured API key."
                 ) from error
-            raise APIError( f"Gemini API error ({error.code}): {error}") from error
+            raise APIError(f"Gemini API error ({error.code}): {error}") from error
         except httpx.HTTPError as error:
             raise NetworkError("Could not communicate with the Gemini API.") from error
 

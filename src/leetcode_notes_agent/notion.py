@@ -186,15 +186,6 @@ class NotionClient:
         try:
             problem_info = notes.problem_information
 
-            # Build the page properties
-            # Only include properties that exist in the database
-            properties = {
-                "Name": {
-                    "title": [{"text": {"content": problem_info.problem_name}}]
-                },
-            }
-
-            # Attempt to add additional properties if they exist in the database
             properties = {
         "Name": {
             "title": [
@@ -234,9 +225,7 @@ class NotionClient:
                 properties=properties,
                 children=self._build_blocks(notes),
             )
-            page = self.client.pages.retrieve(response["id"])
-            
-
+            self.client.pages.retrieve(response["id"])
             return response["id"]
         except APIResponseError as e:
             error_msg = str(e) if hasattr(e, "message") is False else e.message
@@ -276,10 +265,6 @@ class NotionClient:
 
         blocks.append(self._callout_block(problem_text, "📘"))
 
-        # # Problem Statement heading
-        # blocks.append(self._heading_1_block("Problem Statement"))
-
-        # Problem details paragraph
         blocks.append(self._heading_1_block("Problem Statement"))
         blocks.append(self._paragraph_block(notes.problem.problem_statement))
         
@@ -462,16 +447,6 @@ class NotionClient:
             },
         }
 
-    @staticmethod
-    def _bulleted_list_block(text: str) -> dict:
-        """Create a bulleted list block."""
-        return {
-            "object": "block",
-            "type": "bulleted_list_item",
-            "bulleted_list_item": {
-                "rich_text": [{"type": "text", "text": {"content": text}}]
-            },
-        }
     def _numbered_list_block(self, text: str) -> dict:
         """Create a numbered list item."""
 
